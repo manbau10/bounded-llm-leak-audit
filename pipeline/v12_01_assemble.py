@@ -57,7 +57,7 @@ for lab, (d, pre) in LLMS.items():
     for k in ("synthesis", "audit_reason", "work_order", "verdict"): site[f"{k}_{lab}"] = site.anon.map(lambda s: recs[lab][s][k]).values
 print("extra keys ignored:", extra_keys)
 
-MODELS = {"Random forest, benchmark": "p_Random forest", "Random forest, audited tool": "p_Random forest (tool used by H2)"}
+MODELS = {"Random forest, audited tool": "p_Random forest (tool used by H2)"}  # the separately fitted RF benchmark is not reported
 MODELS.update({f"Audited RF, {lab}": f"p_{lab}" for lab in LLMS})
 for nm, c in [("CatBoost", "CatBoost"), ("k-nearest neighbours", "k-nearest neighbours"), ("Extra trees", "Extra trees"), ("XGBoost", "XGBoost"),
               ("Logistic regression", "Logistic regression"), ("Gradient boosting", "Gradient boosting"), ("Support vector machine", "Support vector machine"),
@@ -80,7 +80,7 @@ main = pd.DataFrame(rows); main.to_csv(OUT / "main_metrics.csv", index=False)
 pairs = []
 for lab in LLMS:
     k = f"Audited RF, {lab}"; p = site[f"p_{lab}"].values
-    for ref in ["Random forest, audited tool", "Random forest, benchmark"]:
+    for ref in ["Random forest, audited tool"]:
         q = site[MODELS[ref]].values; di = boots[k][0] - boots[ref][0]; dc = boots[k][1] - boots[ref][1]
         A = (p >= .5) == y; Bq = (q >= .5) == y; w, l = int((A & ~Bq).sum()), int((~A & Bq).sum())
         pairs.append(dict(model=k, reference=ref, dAUC=roc_auc_score(y, p) - roc_auc_score(y, q), lo=np.percentile(di, 2.5), hi=np.percentile(di, 97.5),

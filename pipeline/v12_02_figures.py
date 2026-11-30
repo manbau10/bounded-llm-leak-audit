@@ -155,7 +155,7 @@ def fig3(prs):
     order = sorted(names, key=lambda m: -M.loc[m, "AUC"])
     def disp(m):
         if m.startswith("Audited RF, "): return "RF audited by " + SHORT[m.split(", ")[1]]
-        return {"Random forest, benchmark": "Random forest", "Random forest, audited tool": "RF tool before audit"}.get(m, m)
+        return {"Random forest, audited tool": "RF before audit"}.get(m, m)
     def col(m):
         if m.startswith("Audited RF, "): return MODEL_COL[m.split(", ")[1]]
         if m == "Random forest, audited tool": return "7A7A7A"
