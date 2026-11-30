@@ -104,14 +104,15 @@ def fig1(prs):
 # ============================================================== Figure 2: anatomy of one audit
 def fig2(prs):
     s = new_slide(prs)
-    pk = json.load(open(ROOT / "derived/v5/inputs/H2_M.json", encoding="utf-8"))["input"]
-    st = [x for x in pk["sites"] if x["site"] == "M6"][0]; r = SITE.set_index("anon").loc["M6"]
-    container(s, 6, 6, 360, 528, f"Evidence packet, logger {lab('M6')}", ORANGE, "FFF8F2")
+    EX = "D1"  # logger 4.1: leaking, forest below 0.5
+    pk = json.load(open(ROOT / f"derived/v5/inputs/H2_{EX[0]}.json", encoding="utf-8"))["input"]
+    st = [x for x in pk["sites"] if x["site"] == EX][0]; r = SITE.set_index("anon").loc[EX]
+    container(s, 6, 6, 360, 528, f"Evidence packet, logger {lab(EX)}", ORANGE, "FFF8F2")
     bands = st["perception_tool_output"]["band_energy_fractions"]
     text(s, 16, 38, 340, 24, "Band energy share (%)", T, True, INK)
     labs = ["0–200", "200–600", "600–1k", "1k–1.5k", "1.5k–2k"]
     for k, (kk, v) in enumerate(bands.items()):
-        x = 28 + k * 66; hh = v * 170
+        x = 28 + k * 66; hh = v * 70 / max(bands.values())
         shape(s, MSO_SHAPE.RECTANGLE, x, 160 - hh, 44, hh, fill=ORANGE if 1 <= k <= 2 else "F2B38F")
         text(s, x - 8, 160 - hh - 24, 60, 22, f"{100 * v:.0f}", T, False, INK, PP_ALIGN.CENTER)
         text(s, x - 14, 162, 72, 22, labs[k], 15, False, INK2, PP_ALIGN.CENTER)
@@ -121,12 +122,13 @@ def fig2(prs):
                                [("Flatness ", True, INK), (f"{pp['wiener_spectral_flatness']:.2f}", False, INK), ("   Transient ", True, INK), (f"{tt['transient_ratio_p95_over_median_rms']:.2f}", False, INK)],
                                [("Leak-like peers ", True, INK), (f"{st['spatial_tool_output']['n_peer_sites_with_leak_like_signature']} of {st['spatial_tool_output']['n_peer_sites_in_same_zone']}", False, INK)]])
     text(s, 16, 272, 344, 24, f"Random forest p = {st['random_forest']['leak_probability']:.2f}, largest effects", T, True, INK)
-    nm = {"spectral centroid": "Centroid", "transient ratio": "Transient", "nightly persistence": "Persistence", "mean RMS": "Mean RMS"}
+    nm = {"spectral centroid": "Centroid", "transient ratio": "Transient", "nightly persistence": "Persistence", "mean RMS": "Mean RMS", "leak-band ratio": "Leak-band ratio"}
     for k, e in enumerate(st["random_forest"]["local_explanation_top_features"]):
-        y = 302 + k * 30; w = e["effect_on_probability"] * 900
-        text(s, 16, y - 2, 120, 26, nm.get(e["feature"], e["feature"]), T)
-        shape(s, MSO_SHAPE.RECTANGLE, 140, y + 3, w, 18, fill=BLUE)
-        text(s, 144 + w, y - 2, 70, 26, f"+{e['effect_on_probability']:.2f}", T, False, BLUE)
+        y = 302 + k * 30; v = e["effect_on_probability"]; mx = max(abs(x["effect_on_probability"]) for x in st["random_forest"]["local_explanation_top_features"])
+        w = max(abs(v) * 150 / mx, 2); col = BLUE if v >= 0 else RED
+        text(s, 16, y - 2, 124, 26, nm.get(e["feature"], e["feature"]), T)
+        shape(s, MSO_SHAPE.RECTANGLE, 140, y + 3, w, 18, fill=col)
+        text(s, 144 + w, y - 2, 70, 26, f"{v:+.2f}", T, False, col)
     text(s, 16, 424, 344, 24, "Five most similar cases, other sites", T, True, INK)
     for k, c in enumerate(st["similar_cases_from_other_zones"]):
         col = LEAK if c["outcome"] == "leaking" else SOUND
@@ -144,7 +146,7 @@ def fig2(prs):
         rich(s, x + 262, y + 6, 278, 26, [[("a = ", False, INK), ((f"{a:+d}" if a else "0"), True, c), (f"   p {st['random_forest']['leak_probability']:.2f} \u2192 {pnew:.2f}", False, INK)]])
         rich(s, x + 12, y + 36, 520, 26, [[("Recommendation: ", False, INK), (AC[r[f'act_{m}']], True, INK)]])
         text(s, x + 12, y + 64, 520, 78, "\u201c" + str(r[f"audit_reason_{m}"]) + "\u201d", 16.5, False, INK2, italic=True)
-    text(s, 402, 500, 540, 28, "Field outcome: leaking. All three recommended dispatch.", T, True, GREEN)
+    text(s, 402, 500, 540, 28, "Leaking. Forest alone: below 0.5. All three kept it on monitoring.", T, True, GREEN)
     notes(s, "Figure 2: One audit, end to end")
 
 
